@@ -1,6 +1,6 @@
 {
   "name": "emuready-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "CLI tool and MCP server for querying EmuReady emulation compatibility data",
   "author": "Stefan Marx",
   "license": "MIT",
