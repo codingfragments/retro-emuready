@@ -189,6 +189,7 @@ export interface PcListingSummary {
   game: {
     id: string
     title: string
+    normalizedTitle?: string
     systemId?: string
     system?: { id: string; name: string; key?: string }
   }
@@ -218,6 +219,7 @@ export interface HandheldListingSummary {
   performanceId: number
   notes?: string | null
   createdAt: string
+  updatedAt?: string
   upvoteCount?: number
   downvoteCount?: number
   voteCount?: number
@@ -229,6 +231,7 @@ export interface HandheldListingSummary {
   game: {
     id: string
     title: string
+    normalizedTitle?: string
     systemId?: string
     system?: { id: string; name: string; key?: string }
   }
@@ -359,6 +362,68 @@ export interface PcListingsResponse {
 
 export interface HandheldListingsResponse {
   listings: HandheldListingSummary[]
+  pagination: Pagination
+  meta: QueryMeta
+}
+
+export interface AggregatedSummary {
+  uniqueGames: number
+  totalListingsProcessed: number
+  totalListingsAvailable: number
+  partial: boolean
+}
+
+export interface AggregatedPcGame {
+  game: string
+  gameId: string
+  system: string | null
+  bestPerformance: string
+  performanceId: number
+  performanceRank: number | null
+  reportCount: number
+  emulator: string
+  os: PcOs | null
+  osVersion: string | null
+  cpu: string | null
+  gpu: string | null
+  memorySizeGb: number | null
+  successRate: number | null
+  upVotes: number
+  downVotes: number
+  listingId: string
+  createdAt: string
+  updatedAt: string | null
+}
+
+export interface AggregatedPcListingsResponse {
+  games: AggregatedPcGame[]
+  summary: AggregatedSummary
+  pagination: Pagination
+  meta: QueryMeta
+}
+
+export interface AggregatedHandheldGame {
+  game: string
+  gameId: string
+  system: string | null
+  bestPerformance: string
+  performanceId: number
+  performanceRank: number | null
+  reportCount: number
+  emulator: string
+  device: string | null
+  soc: string | null
+  successRate: number | null
+  upVotes: number
+  downVotes: number
+  listingId: string
+  createdAt: string
+  updatedAt: string | null
+}
+
+export interface AggregatedHandheldListingsResponse {
+  games: AggregatedHandheldGame[]
+  summary: AggregatedSummary
   pagination: Pagination
   meta: QueryMeta
 }
