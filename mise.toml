@@ -1,0 +1,31 @@
+[tools]
+node = "24"
+
+[env]
+_.path = ["bin"]
+
+[tasks.install]
+description = "Install npm dependencies when lockfile changes"
+run = "npm ci --prefer-offline"
+sources = ["package.json", "package-lock.json"]
+outputs = ["node_modules/.package-lock.json"]
+
+[tasks.build]
+description = "Compile TypeScript when sources change"
+depends = ["install"]
+run = "npm run build"
+sources = ["src/**/*.ts", "tsconfig.json", "package.json", "package-lock.json"]
+outputs = ["dist/cli/index.js", "dist/mcp/index.js"]
+
+[tasks.test]
+description = "Run unit tests"
+depends = ["install"]
+run = "npm test"
+
+[tasks.typecheck]
+description = "Run TypeScript typecheck"
+depends = ["install"]
+run = "npm run typecheck"
+
+[hooks]
+enter = "mise run --quiet build"

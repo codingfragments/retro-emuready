@@ -1,0 +1,27 @@
+#!/usr/bin/env sh
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+ENTRY="$ROOT/dist/mcp/index.js"
+
+needs_build=0
+if [ ! -f "$ENTRY" ]; then
+  needs_build=1
+elif [ "$ROOT/package.json" -nt "$ENTRY" ] || [ "$ROOT/tsconfig.json" -nt "$ENTRY" ]; then
+  needs_build=1
+elif [ -n "$(find "$ROOT/src" -name '*.ts' -newer "$ENTRY" -print -quit 2>/dev/null)" ]; then
+  needs_build=1
+fi
+
+if [ "$needs_build" -eq 1 ]; then
+  (
+    cd "$ROOT"
+    if command -v mise >/dev/null 2>&1; then
+      mise run --quiet build
+    else
+      npm run build --silent
+    fi
+  ) >&2
+fi
+
+exec node "$ENTRY" "$@"
