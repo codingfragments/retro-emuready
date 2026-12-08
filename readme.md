@@ -6,7 +6,18 @@ CLI tool and MCP (Model Context Protocol) server for querying [EmuReady](https:/
 
 ## Quick Start
 
-### With `mise` (Recommended)
+### Install from npm (Global or `npx`)
+
+```fish
+# Install both `emuready` and `emuready-mcp` globally via mise
+mise use -g npm:emuready-mcp
+
+# Or run zero-install via npx
+npx -y emuready-mcp
+npx -p emuready-mcp emuready stats
+```
+
+### From a Local Clone with `mise`
 
 Trust the repo config once:
 
@@ -83,13 +94,14 @@ Runs over **stdio** transport. Configure it in any MCP client (Claude Desktop, C
 {
   "mcpServers": {
     "emuready": {
-      "command": "/path/to/emuready/bin/emuready-mcp"
+      "command": "npx",
+      "args": ["-y", "emuready-mcp"]
     }
   }
 }
 ```
 
-*(You can also invoke `node /path/to/emuready/dist/mcp/index.js` directly if you manage builds yourself.)*
+*(For a local clone instead of npm, point `"command"` to `"/path/to/emuready/bin/emuready-mcp"`.)*
 
 ### Registered Tools
 
@@ -114,10 +126,13 @@ Runs over **stdio** transport. Configure it in any MCP client (Claude Desktop, C
 - **Rate limit:** EmuReady enforces `100 requests / 3 minutes` per IP. Core lookups (`systems`, `emulators`, `performanceScales`) are fetched in a single batched tRPC request and cached locally for 1 hour.
 - **Environment variables:** `EMUREADY_API_MODE` (`auto` | `mobile` | `web`), `EMUREADY_API_KEY`, `EMUREADY_BASE_URL`, `EMUREADY_CACHE_DIR`.
 
-## Development
+## Development & Releases
 
 ```fish
 npm test
 npm run typecheck
 npm run build
+npm pack --dry-run
 ```
+
+Releases are managed automatically via **release-please** (`.github/workflows/release.yml`) using Conventional Commits (`feat:`, `fix:`, etc.) and published to npm with **OIDC Trusted Publishing** (`--provenance`, no `NPM_TOKEN` secret required).
