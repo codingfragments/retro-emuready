@@ -6,16 +6,27 @@ CLI tool and MCP (Model Context Protocol) server for querying [EmuReady](https:/
 
 ## Quick Start
 
+### With `mise` (Recommended)
+
+Trust the repo config once:
+
+```fish
+mise trust
+```
+
+Whenever you enter this directory in an activated shell:
+- `mise.toml` automatically adds `bin/` to `PATH`, making `emuready` and `emuready-mcp` directly runnable without `npm link`.
+- The `enter` hook runs `mise run --quiet build` incrementally (only installing/rebuilding when `package.json`, `tsconfig.json`, or `src/**/*.ts` changed).
+- The `bin/emuready` and `bin/emuready-mcp` shims also auto-rebuild on stderr if `dist/` is missing or stale.
+
+### Without `mise`
+
 ```fish
 npm install
 npm run build
 ```
 
-Optional: link `emuready` and `emuready-mcp` globally:
-
-```fish
-npm link
-```
+Optional global install via `npm link`.
 
 ## CLI Usage
 
@@ -72,12 +83,13 @@ Runs over **stdio** transport. Configure it in any MCP client (Claude Desktop, C
 {
   "mcpServers": {
     "emuready": {
-      "command": "node",
-      "args": ["/path/to/emuready/dist/mcp/index.js"]
+      "command": "/path/to/emuready/bin/emuready-mcp"
     }
   }
 }
 ```
+
+*(You can also invoke `node /path/to/emuready/dist/mcp/index.js` directly if you manage builds yourself.)*
 
 ### Registered Tools
 
