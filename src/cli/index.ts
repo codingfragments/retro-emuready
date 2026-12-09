@@ -1,9 +1,14 @@
 #!/usr/bin/env node
 import { writeFile } from 'node:fs/promises'
 import { Command } from 'commander'
+import { aggregateHandheldListingsByGame, aggregatePcListingsByGame } from '../client/aggregate.js'
 import { EmuReadyClient } from '../client/emuready-client.js'
 import { EmuReadyApiError } from '../client/trpc.js'
 import {
+  formatAggregatedHandheldCsv,
+  formatAggregatedHandheldTable,
+  formatAggregatedPcCsv,
+  formatAggregatedPcTable,
   formatDeviceCompatibility,
   formatHandheldListingsCsv,
   formatHandheldListingsTable,
@@ -15,8 +20,10 @@ import {
 import type {
   ApiMode,
   HandheldListingDetail,
+  HandheldListingsResponse,
   HandheldListingSortField,
   PcListingDetail,
+  PcListingsResponse,
   PcListingSortField,
   SortDirection,
 } from '../types.js'
@@ -63,6 +70,61 @@ function outputJsonOrJsonl(data: unknown, globals: GlobalOpts, listItems?: unkno
   return false
 }
 
+function warnOnStderr(warnings?: string[]): void {
+  if (!warnings?.length) return
+  for (const w of warnings) {
+    console.error(`Warning: ${w}`)
+  }
+}
+
+function outputPcListings(res: PcListingsResponse, globals: GlobalOpts, aggregated?: boolean): void {
+  if (aggregated) {
+    const agg = aggregatePcListingsByGame(res)
+    if (outputJsonOrJsonl(agg, globals, agg.games)) {
+      if (agg.summary.partial) warnOnStderr(agg.meta.warnings)
+      return
+    }
+    if (globals.csv) {
+      console.log(formatAggregatedPcCsv(agg))
+      if (agg.summary.partial) warnOnStderr(agg.meta.warnings)
+      return
+    }
+    console.log(formatAggregatedPcTable(agg))
+    return
+  }
+
+  if (outputJsonOrJsonl(res, globals, res.listings)) return
+  if (globals.csv) {
+    console.log(formatPcListingsCsv(res))
+    return
+  }
+  console.log(formatPcListingsTable(res))
+}
+
+function outputHandheldListings(res: HandheldListingsResponse, globals: GlobalOpts, aggregated?: boolean): void {
+  if (aggregated) {
+    const agg = aggregateHandheldListingsByGame(res)
+    if (outputJsonOrJsonl(agg, globals, agg.games)) {
+      if (agg.summary.partial) warnOnStderr(agg.meta.warnings)
+      return
+    }
+    if (globals.csv) {
+      console.log(formatAggregatedHandheldCsv(agg))
+      if (agg.summary.partial) warnOnStderr(agg.meta.warnings)
+      return
+    }
+    console.log(formatAggregatedHandheldTable(agg))
+    return
+  }
+
+  if (outputJsonOrJsonl(res, globals, res.listings)) return
+  if (globals.csv) {
+    console.log(formatHandheldListingsCsv(res))
+    return
+  }
+  console.log(formatHandheldListingsTable(res))
+}
+
 const program = new Command()
 
 program
@@ -105,6 +167,7 @@ program
   .option('--page <n>', 'Page number', (v) => Number(v), 1)
   .option('--all', 'Fetch multiple pages (capped by --max-pages)')
   .option('--max-pages <n>', 'Max pages when --all is set (default 10)', (v) => Number(v), 10)
+  .option('--aggregated', 'Aggregate unique games, keeping the best performance round per game')
   .action(async (opts) => {
     const globals = program.opts<GlobalOpts>()
     const client = createClient(globals)
@@ -127,12 +190,7 @@ program
       maxPages: opts.maxPages,
     })
 
-    if (outputJsonOrJsonl(res, globals, res.listings)) return
-    if (globals.csv) {
-      console.log(formatPcListingsCsv(res))
-      return
-    }
-    console.log(formatPcListingsTable(res))
+    outputPcListings(res, globals, opts.aggregated)
   })
 
 // 2. listings (handheld/device)
@@ -156,6 +214,7 @@ program
   .option('--page <n>', 'Page number', (v) => Number(v), 1)
   .option('--all', 'Fetch multiple pages (capped by --max-pages)')
   .option('--max-pages <n>', 'Max pages when --all is set (default 10)', (v) => Number(v), 10)
+  .option('--aggregated', 'Aggregate unique games, keeping the best performance round per game')
   .action(async (opts) => {
     const globals = program.opts<GlobalOpts>()
     const client = createClient(globals)
@@ -175,12 +234,7 @@ program
       maxPages: opts.maxPages,
     })
 
-    if (outputJsonOrJsonl(res, globals, res.listings)) return
-    if (globals.csv) {
-      console.log(formatHandheldListingsCsv(res))
-      return
-    }
-    console.log(formatHandheldListingsTable(res))
+    outputHandheldListings(res, globals, opts.aggregated)
   })
 
 // 3. from-url
@@ -192,6 +246,7 @@ program
   .option('--page <n>', 'Override page', (v) => Number(v))
   .option('--all', 'Fetch multiple pages')
   .option('--max-pages <n>', 'Max pages when --all is set', (v) => Number(v), 10)
+  .option('--aggregated', 'Aggregate unique games, keeping the best performance round per game')
   .action(async (url: string, opts) => {
     const globals = program.opts<GlobalOpts>()
     const client = createClient(globals)
@@ -203,22 +258,15 @@ program
     })
 
     if (out.kind === 'pc-listings') {
-      if (outputJsonOrJsonl(out.result, globals, out.result.listings)) return
-      if (globals.csv) {
-        console.log(formatPcListingsCsv(out.result))
-        return
-      }
-      console.log(formatPcListingsTable(out.result))
+      outputPcListings(out.result, globals, opts.aggregated)
       return
     }
     if (out.kind === 'listings') {
-      if (outputJsonOrJsonl(out.result, globals, out.result.listings)) return
-      if (globals.csv) {
-        console.log(formatHandheldListingsCsv(out.result))
-        return
-      }
-      console.log(formatHandheldListingsTable(out.result))
+      outputHandheldListings(out.result, globals, opts.aggregated)
       return
+    }
+    if (opts.aggregated) {
+      console.error('Warning: --aggregated only applies to listing search URLs.')
     }
     if (out.kind === 'pc-listing-detail') {
       if (outputJsonOrJsonl(out.result, globals)) return

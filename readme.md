@@ -50,7 +50,12 @@ emuready from-url 'https://www.emuready.com/pc-listings?systemIds=%5B%2290d549f4
 # Equivalent query using readable names and performance range syntax
 emuready pc-listings --system "Nintendo Switch" --emulator Eden --perf ">=great" --sort game.title --dir asc --limit 50
 
-# Handheld / mobile device compatibility listings
+# Aggregate unique games (best performance round + OS/hardware per game) in text, CSV, or JSON
+emuready pc-listings --system "Nintendo Switch" --emulator Eden --perf ">=great" --all --max-pages 25 --aggregated
+emuready pc-listings --system "Nintendo Switch" --emulator Eden --perf ">=great" --all --max-pages 25 --aggregated --csv
+emuready pc-listings --system "Nintendo Switch" --emulator Eden --perf ">=great" --all --max-pages 25 --aggregated --json
+
+# Handheld / mobile device compatibility listings (also supports --aggregated)
 emuready listings --system "Nintendo Switch" --emulator Eden --perf perfect,great --limit 25
 
 # Full report details including all emulator settings, notes, and comments
@@ -82,6 +87,7 @@ emuready stats
 - `--json` — full structured JSON response
 - `--jsonl` — newline-delimited JSON (one listing per line)
 - `--csv` — CSV export (for `pc-listings`, `listings`, and `from-url`)
+- `--aggregated` — on `pc-listings`, `listings`, and `from-url`: deduplicate to unique games and keep the best performance round (plus its OS/hardware data) per game; combine with `--all` (and `--max-pages`) to aggregate across all pages
 - `--mode auto|mobile|web` — API surface routing (default: `auto`)
 - `--no-cache` — bypass local 1-hour lookup cache (`~/.cache/emuready`)
 - `--api-key <key>` — optional EmuReady API key (also read from `EMUREADY_API_KEY`)

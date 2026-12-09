@@ -1,4 +1,6 @@
 import type {
+  AggregatedHandheldListingsResponse,
+  AggregatedPcListingsResponse,
   DeviceCompatibilityResult,
   HandheldListingDetail,
   HandheldListingsResponse,
@@ -97,6 +99,86 @@ export function formatPcListingsCsv(res: PcListingsResponse): string {
   return toCsv(headers, rows)
 }
 
+export function formatAggregatedPcTable(res: AggregatedPcListingsResponse): string {
+  const distinctSystems = new Set(res.games.map((g) => g.system).filter(Boolean))
+  const showSystem = distinctSystems.size > 1
+
+  const headers = showSystem
+    ? ['Game', 'System', 'Best Perf', 'Reports', 'OS', 'CPU', 'GPU', 'RAM', 'Emulator']
+    : ['Game', 'Best Perf', 'Reports', 'OS', 'CPU', 'GPU', 'RAM', 'Emulator']
+  const maxWidths = showSystem
+    ? [34, 18, 10, 7, 24, 24, 24, 7, 14]
+    : [36, 10, 7, 26, 26, 26, 7, 14]
+
+  const rows = res.games.map((g) => {
+    const osLabel = g.os
+      ? g.osVersion
+        ? `${g.os} (${g.osVersion})`
+        : g.os
+      : g.osVersion ?? '—'
+    const ram = g.memorySizeGb != null ? `${g.memorySizeGb} GB` : '—'
+    const base = [
+      g.bestPerformance,
+      String(g.reportCount),
+      osLabel,
+      g.cpu ?? '—',
+      g.gpu ?? 'None / iGPU',
+      ram,
+      g.emulator,
+    ]
+    return showSystem ? [g.game, g.system ?? '—', ...base] : [g.game, ...base]
+  })
+
+  const table = renderTable(headers, rows, maxWidths)
+  const footerParts = [
+    `Showing ${res.summary.uniqueGames} unique games aggregated from ${res.summary.totalListingsProcessed} of ${res.summary.totalListingsAvailable} PC listings (via ${res.meta.surface})`,
+  ]
+  if (res.meta.warnings?.length) {
+    for (const w of res.meta.warnings) footerParts.push(`Warning: ${w}`)
+  }
+  return `${table}\n\n${footerParts.join('\n')}`
+}
+
+export function formatAggregatedPcCsv(res: AggregatedPcListingsResponse): string {
+  const headers = [
+    'game',
+    'system',
+    'bestPerformance',
+    'performanceRank',
+    'reportCount',
+    'os',
+    'osVersion',
+    'cpu',
+    'gpu',
+    'memorySizeGb',
+    'emulator',
+    'successRate',
+    'upVotes',
+    'downVotes',
+    'listingId',
+    'updatedAt',
+  ]
+  const rows = res.games.map((g) => [
+    g.game,
+    g.system ?? '',
+    g.bestPerformance,
+    g.performanceRank != null ? String(g.performanceRank) : '',
+    String(g.reportCount),
+    g.os ?? '',
+    g.osVersion ?? '',
+    g.cpu ?? '',
+    g.gpu ?? '',
+    g.memorySizeGb != null ? String(g.memorySizeGb) : '',
+    g.emulator,
+    g.successRate != null ? String(g.successRate) : '',
+    String(g.upVotes),
+    String(g.downVotes),
+    g.listingId,
+    g.updatedAt ?? g.createdAt,
+  ])
+  return toCsv(headers, rows)
+}
+
 export function formatHandheldListingsTable(res: HandheldListingsResponse): string {
   const headers = ['Game', 'System', 'Device', 'SoC', 'Emulator', 'Perf', 'Votes', 'ID']
   const rows = res.listings.map((it) => {
@@ -144,6 +226,72 @@ export function formatHandheldListingsCsv(res: HandheldListingsResponse): string
     String(it.downVotes ?? it.downvoteCount ?? 0),
     it.createdAt ?? '',
     it.notes ?? '',
+  ])
+  return toCsv(headers, rows)
+}
+
+export function formatAggregatedHandheldTable(res: AggregatedHandheldListingsResponse): string {
+  const distinctSystems = new Set(res.games.map((g) => g.system).filter(Boolean))
+  const showSystem = distinctSystems.size > 1
+
+  const headers = showSystem
+    ? ['Game', 'System', 'Best Perf', 'Reports', 'Device', 'SoC', 'Emulator']
+    : ['Game', 'Best Perf', 'Reports', 'Device', 'SoC', 'Emulator']
+  const maxWidths = showSystem
+    ? [34, 18, 10, 7, 24, 24, 14]
+    : [36, 10, 7, 26, 26, 14]
+
+  const rows = res.games.map((g) => {
+    const base = [
+      g.bestPerformance,
+      String(g.reportCount),
+      g.device ?? '—',
+      g.soc ?? '—',
+      g.emulator,
+    ]
+    return showSystem ? [g.game, g.system ?? '—', ...base] : [g.game, ...base]
+  })
+
+  const table = renderTable(headers, rows, maxWidths)
+  const footerParts = [
+    `Showing ${res.summary.uniqueGames} unique games aggregated from ${res.summary.totalListingsProcessed} of ${res.summary.totalListingsAvailable} handheld listings (via ${res.meta.surface})`,
+  ]
+  if (res.meta.warnings?.length) {
+    for (const w of res.meta.warnings) footerParts.push(`Warning: ${w}`)
+  }
+  return `${table}\n\n${footerParts.join('\n')}`
+}
+
+export function formatAggregatedHandheldCsv(res: AggregatedHandheldListingsResponse): string {
+  const headers = [
+    'game',
+    'system',
+    'bestPerformance',
+    'performanceRank',
+    'reportCount',
+    'device',
+    'soc',
+    'emulator',
+    'successRate',
+    'upVotes',
+    'downVotes',
+    'listingId',
+    'updatedAt',
+  ]
+  const rows = res.games.map((g) => [
+    g.game,
+    g.system ?? '',
+    g.bestPerformance,
+    g.performanceRank != null ? String(g.performanceRank) : '',
+    String(g.reportCount),
+    g.device ?? '',
+    g.soc ?? '',
+    g.emulator,
+    g.successRate != null ? String(g.successRate) : '',
+    String(g.upVotes),
+    String(g.downVotes),
+    g.listingId,
+    g.updatedAt ?? g.createdAt,
   ])
   return toCsv(headers, rows)
 }
